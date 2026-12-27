@@ -1,0 +1,29 @@
+# Builds Undertone on Codemagic's Macs. Start it by hand; it needs no Apple account or secrets.
+workflows:
+  undertone:
+    name: Build Undertone
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: 26.6
+    scripts:
+      - name: Build the app
+        script: |
+          xcodebuild -version
+          xcodebuild build -project Undertone.xcodeproj -scheme Undertone -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO > build.log 2>&1 || true
+          grep -E "error:" build.log | sed "s|$PWD/||" | sort -u > errors.txt || true
+          echo "===== ERRORS: copy everything below this line ====="
+          cat errors.txt
+          tail -5 build.log
+          test -d build/Build/Products/Release-iphoneos/Undertone.app
+      - name: Package for installing
+        script: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Undertone.app Payload/
+          zip -qry Undertone.ipa Payload
+    artifacts:
+      - Undertone.ipa
+      - errors.txt
+      - build.log
