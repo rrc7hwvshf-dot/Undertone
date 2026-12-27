@@ -13,7 +13,12 @@ permissions:
   contents: read
 jobs:
   app:
-    runs-on: macos-26
+    # Two kinds of Mac, because GitHub sometimes has none free of one kind. Either result will do.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
       PROJECT: ${{ inputs.edition == 'plus' && 'UndertonePlus.xcodeproj' || 'Undertone.xcodeproj' }}
@@ -40,7 +45,7 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/Undertone.app Payload/
           zip -qry Undertone.ipa Payload
       - uses: actions/upload-artifact@v4
-        with: { name: Undertone-ipa, path: Undertone.ipa }
+        with: { name: 'Undertone-ipa-${{ matrix.mac }}', path: Undertone.ipa }
       - name: Walk through the app on a simulator
         if: ${{ inputs.edition != 'plus' }}
         continue-on-error: true
@@ -57,4 +62,4 @@ jobs:
           if [ -d Walkthrough.xcresult ]; then xcrun xcresulttool export attachments --path Walkthrough.xcresult --output-path report/screens || true; fi
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: Report, path: report }
+        with: { name: 'Report-${{ matrix.mac }}', path: report }
