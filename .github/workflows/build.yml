@@ -13,19 +13,23 @@ permissions:
   contents: read
 jobs:
   app:
-    # Two kinds of Mac, because GitHub sometimes has none free of one kind. Either result will do.
+    # Several kinds of Mac, because GitHub is short of them. Any one result will do.
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-26, macos-26-intel]
+        mac: [macos-26, macos-26-intel, macos-15, macos-15-intel]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
       PROJECT: ${{ inputs.edition == 'plus' && 'UndertonePlus.xcodeproj' || 'Undertone.xcodeproj' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Show tools
-        run: xcodebuild -version
+      - name: Choose Xcode 26
+        run: |
+          NEWEST=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$NEWEST"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i ios
       - name: Test the engine
         run: swift test --package-path Packages/UndertoneCore
       - name: Get Apple's Metal compiler
