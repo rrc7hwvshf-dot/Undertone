@@ -1,0 +1,73 @@
+# Source for both Xcode projects. The generated .xcodeproj files are included, so you only need
+# XcodeGen (https://github.com/yonaskolb/XcodeGen) if you change this file.
+name: Undertone
+options:
+  bundleIdPrefix: app.undertone
+  deploymentTarget: { iOS: "26.0" }
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  UndertoneCore: { path: Packages/UndertoneCore }
+targets:
+  Undertone:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: UndertoneCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.undertone.studio
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: App/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Undertone
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: { UIColorName: Launch }
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        CADisableMinimumFrameDurationOnPhone: true
+        ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: Undertone listens while you read aloud so the script can follow your voice. Audio stays on this iPhone and is never saved.
+        NSSpeechRecognitionUsageDescription: Undertone turns your speech into words on this iPhone to find your place in the script. Nothing is sent anywhere.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleURLTypes:
+          - { CFBundleURLName: app.undertone.studio, CFBundleURLSchemes: [undertone] }
+        UIApplicationShortcutItems:
+          - { UIApplicationShortcutItemType: capture, UIApplicationShortcutItemTitle: Capture idea, UIApplicationShortcutItemIconSymbolName: tray.and.arrow.down }
+          - { UIApplicationShortcutItemType: new, UIApplicationShortcutItemTitle: New story, UIApplicationShortcutItemIconSymbolName: plus }
+        CFBundleDocumentTypes:
+          - { CFBundleTypeName: Undertone Backup, LSHandlerRank: Owner, CFBundleTypeRole: Editor, LSItemContentTypes: [app.undertone.backup] }
+          - { CFBundleTypeName: Text, LSHandlerRank: Alternate, CFBundleTypeRole: Viewer, LSItemContentTypes: [public.plain-text, net.daringfireball.markdown, public.rtf, org.openxmlformats.wordprocessingml.document] }
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: app.undertone.backup
+            UTTypeDescription: Undertone Backup
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification: { public.filename-extension: [undertone] }
+  UndertoneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: Undertone }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.undertone.studio.uitests
+schemes:
+  Undertone:
+    build: { targets: { Undertone: all, UndertoneUITests: [test] } }
+    run: { config: Debug }
+    test: { config: Debug, targets: [UndertoneUITests] }
+    archive: { config: Release }

@@ -1,0 +1,60 @@
+name: Build Undertone
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: Which version to build
+        type: choice
+        options: [standard, plus]
+        default: standard
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      PROJECT: ${{ inputs.edition == 'plus' && 'UndertonePlus.xcodeproj' || 'Undertone.xcodeproj' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show tools
+        run: xcodebuild -version
+      - name: Test the engine
+        run: swift test --package-path Packages/UndertoneCore
+      - name: Get Apple's Metal compiler
+        if: ${{ inputs.edition == 'plus' }}
+        run: xcodebuild -downloadComponent MetalToolchain || true
+      - name: Build the app
+        run: |
+          set -o pipefail
+          xcodebuild build -project "$PROJECT" -scheme Undertone -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            -skipMacroValidation -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD" || true
+          test -d build/Build/Products/Release-iphoneos/Undertone.app
+      - name: Package for installing
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Undertone.app Payload/
+          zip -qry Undertone.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: Undertone-ipa, path: Undertone.ipa }
+      - name: Walk through the app on a simulator
+        if: ${{ inputs.edition != 'plus' }}
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          DEVICE=$(xcrun simctl list devices available | grep -oE 'iPhone 1[67] Pro \([0-9A-F-]{36}\)' | grep -oE '[0-9A-F-]{36}' | head -1)
+          xcodebuild test -project Undertone.xcodeproj -scheme Undertone -destination "id=$DEVICE" \
+            -derivedDataPath build-sim -resultBundlePath Walkthrough.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee walkthrough.log | grep -E "error:|passed|failed|TEST" 
+      - name: Collect pictures and logs
+        if: always()
+        run: |
+          mkdir -p report
+          cp build.log walkthrough.log report/ 2>/dev/null || true
+          if [ -d Walkthrough.xcresult ]; then xcrun xcresulttool export attachments --path Walkthrough.xcresult --output-path report/screens || true; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: Report, path: report }
